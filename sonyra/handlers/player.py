@@ -12,14 +12,17 @@ ABOUT = (
     "استریم + آفلاین + آرتیست‌ها — همه در یک جا."
 )
 
+HTTPS_OK = settings.webapp_url.startswith("https://")
+
 
 def _tracks_kb(tracks: list) -> InlineKeyboardMarkup:
     rows = []
     for t in tracks[:15]:
         label = f"🎧 {t['title']} — {t['artist']}"
         rows.append([InlineKeyboardButton(text=label, callback_data=f"play:{t['id']}")])
-    rows.append([InlineKeyboardButton(
-        text="▶ PLAY SONYRA", web_app=WebAppInfo(url=settings.webapp_url))])
+    if HTTPS_OK:
+        rows.append([InlineKeyboardButton(
+            text="▶ PLAY SONYRA", web_app=WebAppInfo(url=settings.webapp_url))])
     rows.append([InlineKeyboardButton(text="🏠 منوی اصلی", callback_data="home")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
@@ -113,11 +116,12 @@ async def play(cb: CallbackQuery, db):
         await cb.answer("ترک پیدا نشد", show_alert=True)
         return
     await db.increment_plays(tid)
-    kb = InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(text="▶ پخش در مینی‌اپ",
-                             web_app=WebAppInfo(url=settings.webapp_url)),
-        InlineKeyboardButton(text="❤️", callback_data=f"fav:{tid}"),
-    ]])
+    player_rows = []
+    if HTTPS_OK:
+        player_rows.append([InlineKeyboardButton(
+            text="▶ پخش در مینی‌اپ", web_app=WebAppInfo(url=settings.webapp_url))])
+    player_rows.append([InlineKeyboardButton(text="❤️", callback_data=f"fav:{tid}")])
+    kb = InlineKeyboardMarkup(inline_keyboard=player_rows)
     try:
         await cb.message.answer_audio(
             audio=track["url"],
