@@ -19,6 +19,7 @@ class Settings:
     webapp_url: str = os.getenv("WEBAPP_URL", "").rstrip("/")
     port: int = int(os.getenv("PORT", "8080"))
     db_path: str = os.getenv("DB_PATH", str(Path("data/sonyra.db")))
+    jamendo_client_id: str = os.getenv("JAMENDO_CLIENT_ID", "")
 
 
 settings = Settings()
