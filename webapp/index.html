@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>SONYRA 🎵</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="static/style.css">
+<link rel="icon" href="static/logo.svg">
+</head>
+<body>
+
+<header class="topbar">
+  <img src="static/logo.svg" class="logo" alt="SONYRA">
+  <div class="brand">SONY<span>RA</span></div>
+  <button id="profileBtn" class="icon-btn" title="پروفایل">👤</button>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="home">🔥 تازه‌ها</button>
+  <button class="tab" data-tab="artists">🎤 آرتیست‌ها</button>
+  <button class="tab" data-tab="fav">❤️ علاقه‌مندی</button>
+  <button class="tab" data-tab="offline">📥 آفلاین</button>
+  <button class="tab" data-tab="search">🔍 جست‌وجو</button>
+</nav>
+
+<main id="content"></main>
+
+<section id="player" class="player hidden">
+  <div class="progress-wrap">
+    <div id="progress" class="progress"></div>
+  </div>
+  <div class="now-row">
+    <img id="cover" class="cover" src="static/logo.svg" alt="">
+    <div class="meta">
+      <div id="tTitle" class="t-title">—</div>
+      <div id="tArtist" class="t-artist">—</div>
+    </div>
+    <button id="likeBtn" class="icon-btn">🤍</button>
+    <button id="dlBtn" class="icon-btn" title="دانلود آفلاین">📥</button>
+  </div>
+  <div class="controls">
+    <button id="shuffleBtn" class="icon-btn small">🔀</button>
+    <button id="prevBtn" class="icon-btn">⏮</button>
+    <button id="playBtn" class="play-btn">▶</button>
+    <button id="nextBtn" class="icon-btn">⏭</button>
+    <button id="sleepBtn" class="icon-btn small">⏱</button>
+  </div>
+</section>
+
+<div id="toast" class="toast hidden"></div>
+
+<div id="sleepModal" class="modal hidden">
+  <div class="modal-card">
+    <h3>⏱ تایمر خواب</h3>
+    <p>بعد از این مدت، پخش متوقف می‌شه:</p>
+    <div class="sleep-opts">
+      <button data-min="15">۱۵ دقیقه</button>
+      <button data-min="30">۳۰ دقیقه</button>
+      <button data-min="60">۱ ساعت</button>
+      <button data-min="0">لغو تایمر</button>
+    </div>
+    <button id="sleepClose" class="close-btn">بستن</button>
+  </div>
+</div>
+
+<audio id="audio" preload="metadata"></audio>
+<script src="static/app.js"></script>
+</body>
+</html>
