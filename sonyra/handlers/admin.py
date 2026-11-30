@@ -8,6 +8,7 @@ from aiogram.types import (CallbackQuery, InlineKeyboardButton,
                            InlineKeyboardMarkup, Message)
 
 from sonyra.config import settings
+from sonyra.ingest import GENRE_TAGS, fetch_jamendo
 
 router = Router(name="admin")
 router.message.filter(F.from_user.id.in_(settings.admin_ids))
@@ -20,6 +21,7 @@ class AdminStates(StatesGroup):
     add_artist = State()
     add_url = State()
     ban_user = State()
+    import_genre = State()
 
 
 def admin_panel() -> InlineKeyboardMarkup:
@@ -28,8 +30,9 @@ def admin_panel() -> InlineKeyboardMarkup:
          InlineKeyboardButton(text="👥 اعضای اخیر", callback_data="adm:users")],
         [InlineKeyboardButton(text="📣 پیام همگانی", callback_data="adm:broadcast")],
         [InlineKeyboardButton(text="➕ افزودن ترک", callback_data="adm:addtrack")],
-        [InlineKeyboardButton(text="🚫 بن کاربر", callback_data="adm:ban")],
-        [InlineKeyboardButton(text="✅ آنبن کاربر", callback_data="adm:unban")],
+        [InlineKeyboardButton(text="🌐 درون‌ریزی موزیک (Jamendo)", callback_data="adm:import")],
+        [InlineKeyboardButton(text="🚫 بن کاربر", callback_data="adm:ban"),
+         InlineKeyboardButton(text="✅ آنبن کاربر", callback_data="adm:unban")],
     ])
 
 
@@ -109,7 +112,8 @@ async def addtrack_start(cb: CallbackQuery, state: FSMContext):
 @router.message(AdminStates.add_title, F.text == "/cancel")
 @router.message(AdminStates.add_artist, F.text == "/cancel")
 @router.message(AdminStates.add_url, F.text == "/cancel")
-async def addtrack_cancel(message: Message, state: FSMContext):
+@router.message(AdminStates.import_genre, F.text == "/cancel")
+async def state_cancel(message: Message, state: FSMContext):
     await state.clear()
     await message.answer("❌ لغو شد.", reply_markup=admin_panel())
 
@@ -141,6 +145,66 @@ async def addtrack_url(message: Message, state: FSMContext, db):
     await state.clear()
     await message.answer(
         f"✅ ترک #{tid} اضافه شد:\n🎵 {data['title']} — {data['artist']}",
+        reply_markup=admin_panel())
+
+
+# ---------- music import (Jamendo) ----------
+
+@router.callback_query(F.data == "adm:import")
+async def import_menu(cb: CallbackQuery, state: FSMContext):
+    if not settings.jamendo_client_id:
+        await cb.message.edit_text(
+            "⚠️ <b>کلید Jamendo تنظیم نشده.</b>\n\n"
+            "۱) رایگان ثبت‌نام کن: devportal.jamendo.com\n"
+            "۲) یه Application بساز و <code>client_id</code> رو کپی کن\n"
+            "۳) روی سرور بزن:\n"
+            "<code>echo 'JAMENDO_CLIENT_ID=XXXX' >> /opt/SONYRA/.env\n"
+            "systemctl restart sonyra</code>\n\n"
+            "بعد دوباره این دکمه رو بزن.",
+            reply_markup=admin_panel())
+        await cb.answer()
+        return
+    rows = [[InlineKeyboardButton(text=f"🎧 {g}", callback_data=f"adm:imp:{g}")]
+            for g in GENRE_TAGS]
+    rows.append([InlineKeyboardButton(text="🏠 بازگشت به پنل", callback_data="adm:back")])
+    await cb.message.edit_text(
+        "🌐 <b>درون‌ریزی موزیک از Jamendo</b>\n"
+        "دستهٔ موردنظر رو انتخاب کن (هر بار ۳۰ ترک محبوب/جدید اضافه می‌شه):",
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
+    await cb.answer()
+
+
+@router.callback_query(F.data == "adm:back")
+async def back_to_panel(cb: CallbackQuery):
+    await cb.message.edit_text("🛠 <b>پنل مدیریت SONYRA</b>",
+                               reply_markup=admin_panel())
+    await cb.answer()
+
+
+@router.callback_query(F.data.startswith("adm:imp:"))
+async def import_genre(cb: CallbackQuery, db):
+    genre = cb.data.split(":", 2)[2]
+    tag = GENRE_TAGS.get(genre)
+    if not settings.jamendo_client_id:
+        await cb.answer("کلید Jamendo تنظیم نشده", show_alert=True)
+        return
+    await cb.answer("⏳ در حال دریافت از Jamendo...")
+    try:
+        tracks = await fetch_jamendo(settings.jamendo_client_id, limit=30,
+                                     order="popularity_week", tag=tag)
+    except Exception as e:
+        await cb.message.answer(f"❌ خطا در دریافت: <code>{e}</code>")
+        return
+    added = 0
+    for t in tracks:
+        try:
+            await db.add_track(t["title"], t["artist"], t["url"])
+            added += 1
+        except Exception:
+            pass
+    await cb.message.answer(
+        f"✅ <b>{added} ترک جدید</b> اضافه شد (دسته: {genre}).\n"
+        "برای به‌روز نگه‌داشتن کاتالوگ، هفته‌ای یک بار این دکمه رو بزن.",
         reply_markup=admin_panel())
 
 
