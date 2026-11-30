@@ -16,12 +16,23 @@ WELCOME = (
     "⬇️ روی <b>PLAY SONYRA</b> بزن تا شروع کنیم!"
 )
 
+HTTPS_OK = settings.webapp_url.startswith("https://")
+
+HTTPS_WARN = (
+    "\n\n⚠️ <b>دکمهٔ مینی‌اپ موقتاً غیرفعاله</b> — تلگرام فقط HTTPS قبول می‌کنه.\n"
+    "روی سرور تانل Cloudflare بساز و آدرس HTTPS را در "
+    "<code>/opt/SONYRA/.env</code> بگذار و سرویس را ری‌استارت کن:\n"
+    "<code>systemctl restart sonyra</code>"
+)
+
 
 def main_menu() -> InlineKeyboardMarkup:
-    rows = [[InlineKeyboardButton(
-        text="▶ PLAY SONYRA",
-        web_app=WebAppInfo(url=settings.webapp_url),
-    )]]
+    rows = []
+    if HTTPS_OK:
+        rows.append([InlineKeyboardButton(
+            text="▶ PLAY SONYRA",
+            web_app=WebAppInfo(url=settings.webapp_url),
+        )])
     rows.append([
         InlineKeyboardButton(text="🔥 تازه‌ها", callback_data="tracks:top"),
         InlineKeyboardButton(text="❤️ علاقه‌مندی", callback_data="tracks:fav"),
@@ -39,4 +50,5 @@ async def cmd_start(message: Message, db):
     await db.upsert_user(message.from_user)
     if await db.is_banned(message.from_user.id):
         return
-    await message.answer(WELCOME, reply_markup=main_menu())
+    text = WELCOME + ("" if HTTPS_OK else HTTPS_WARN)
+    await message.answer(text, reply_markup=main_menu())
